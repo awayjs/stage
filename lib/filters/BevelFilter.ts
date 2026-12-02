@@ -118,8 +118,8 @@ export class BevelFilter extends FilterBase implements IBitmapFilter<'bevel', IB
 
 		target.x -= offsetX;
 		target.y -= offsetY;
-		target.width += offsetX;
-		target.height += offsetY;
+		target.width += offsetX * 2;
+		target.height += offsetY * 2;
 
 		return target;
 	}
