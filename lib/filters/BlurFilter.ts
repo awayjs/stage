@@ -1,6 +1,6 @@
 import { BlurTask } from './tasks/BlurTask';
 import { FilterBase } from './FilterBase';
-import { FilterUtils, serialisable, proxyTo } from '../utils/FilterUtils';
+import { serialisable } from '../utils/FilterUtils';
 import { Image2D } from '../image/Image2D';
 import { Rectangle } from '@awayjs/core';
 import { FilterManager } from '../managers/FilterManager';
@@ -9,9 +9,8 @@ import { IBitmapFilter, IBitmapFilterProps } from './IBitmapFilter';
 export interface IBlurFilterProps extends IBitmapFilterProps {
 	blurX: number;
 	blurY: number;
-	// not supported yet
 	quality: number;
-	// not falsh prop, passed from cache
+	// Passed from the cache renderer; not a filter property.
 	imageScale: number;
 }
 export class BlurFilter extends FilterBase implements IBitmapFilter<'blur', IBlurFilterProps> {
@@ -20,6 +19,11 @@ export class BlurFilter extends FilterBase implements IBitmapFilter<'blur', IBlu
 	protected _hBlurTask: BlurTask;
 	protected _vBlurTask: BlurTask;
 	public quality: number = 1;
+
+	// Unscaled composed-blur support, (kernel - 1) * stepSize, in source pixels.
+	// meashurePad multiplies this by imageScale at pad time.
+	private _kernelPadX: number = 0;
+	private _kernelPadY: number = 0;
 
 	@serialisable
 	public imageScale: number = 1;
@@ -77,6 +81,11 @@ export class BlurFilter extends FilterBase implements IBitmapFilter<'blur', IBlu
 		this._hBlurTask.stepSize = blurX / 2.4;
 		this._vBlurTask.stepSize = blurY / 2.4;
 		this._hBlurTask.kernel = this._vBlurTask.kernel = kernel;
+
+		// The pass step sizes sum to this full stepSize, so the composed
+		// kernel support is (kernel - 1) * stepSize on each axis.
+		this._kernelPadX = (kernel - 1) * (blurX / 2.4);
+		this._kernelPadY = (kernel - 1) * (blurY / 2.4);
 
 		let maxAmount = Math.max(blurX, blurY);
 
@@ -173,19 +182,15 @@ export class BlurFilter extends FilterBase implements IBitmapFilter<'blur', IBlu
 	}
 
 	public meashurePad(input: Rectangle, target: Rectangle = input): Rectangle {
-		const pad = FilterUtils.meashureBlurPad(
-			this.blurX,
-			this.blurY,
-			this.quality,
-			true
-		);
-
 		target.copyFrom(input);
 
-		target.x -= pad.x * 2;
-		target.y -= pad.y * 2;
-		target.width += pad.x * 4;
-		target.height += pad.y * 4;
+		const padX = Math.ceil(this._kernelPadX * this.imageScale);
+		const padY = Math.ceil(this._kernelPadY * this.imageScale);
+
+		target.x -= padX;
+		target.y -= padY;
+		target.width += padX * 2;
+		target.height += padY * 2;
 
 		return target;
 	}
