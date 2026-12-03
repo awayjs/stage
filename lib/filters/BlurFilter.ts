@@ -181,7 +181,7 @@ export class BlurFilter extends FilterBase implements IBitmapFilter<'blur', IBlu
 
 	}
 
-	public meashurePad(input: Rectangle, target: Rectangle = input): Rectangle {
+	public meashurePad(input: Rectangle, target: Rectangle = input, _isBlurFilter: boolean = true): Rectangle {
 		target.copyFrom(input);
 
 		const padX = Math.ceil(this._kernelPadX * this.imageScale);

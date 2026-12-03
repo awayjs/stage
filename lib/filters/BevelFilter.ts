@@ -102,13 +102,13 @@ export class BevelFilter extends FilterBase implements IBitmapFilter<'bevel', IB
 	}
 
 	public meashurePad(input: Rectangle, target: Rectangle = input): Rectangle {
-		// Inner bevel stays inside the source, so it needs no outward pad.
-		if (this.type === 'inner') {
-			target.copyFrom(input);
-			return target;
-		}
+		// Inner bevel output stays inside the source, so there is no
+		// distance offset, but the blurred knockout still needs the blur
+		// kernel pad so the inner falloff is correct.
+		if (this.type === 'inner')
+			return this._blurFilter.meashurePad(input, target, false);
 
-		target = this._blurFilter.meashurePad(input, target);
+		target = this._blurFilter.meashurePad(input, target, false);
 
 		// Highlight and shadow travel opposite ways, so both sides grow by one distance.
 		const dist = Math.abs(this.distance);

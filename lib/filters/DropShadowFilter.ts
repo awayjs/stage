@@ -91,13 +91,13 @@ export class DropShadowFilter extends FilterBase implements IBitmapFilter<'dropS
 	}
 
 	public meashurePad(input: Rectangle, target: Rectangle = input): Rectangle {
-		// Inner glow / shadow stays inside the source, so it needs no outward pad.
-		if (this.inner) {
-			target.copyFrom(input);
-			return target;
-		}
+		// Inner glow / shadow output stays inside the source, so there is no
+		// distance offset, but the blurred knockout still needs the blur
+		// kernel pad so the inner falloff is correct.
+		if (this.inner)
+			return this._blurFilter.meashurePad(input, target, false);
 
-		target = this._blurFilter.meashurePad(input, target);
+		target = this._blurFilter.meashurePad(input, target, false);
 
 		const rad = this.angle * Math.PI / 180;
 		const dx = Math.cos(rad) * this.distance * this.imageScale;
