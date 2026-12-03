@@ -91,28 +91,32 @@ export class DropShadowFilter extends FilterBase implements IBitmapFilter<'dropS
 	}
 
 	public meashurePad(input: Rectangle, target: Rectangle = input): Rectangle {
-		// Glow / drop-shadow expand the source rect earlier than BlurFilter
-		// (see FilterUtils.meashureBlurPad isBlurFilter flag).
-		target = this._blurFilter.meashurePad(input, target, false);
+		// Inner glow / shadow output stays inside the source, so there is no
+		// distance offset, but the blurred knockout still needs the blur
+		// kernel pad so the inner falloff is correct.
+		if (this.inner)
+			return this._blurFilter.meashurePad(input, target);
 
-		let offsetX = 0;
-		let offsetY = 0;
+		target = this._blurFilter.meashurePad(input, target);
 
-		// for outer or both need render a drop shadow with valid pad
-		const dist = Math.abs(this.distance);
-		if (!this.inner && dist > 0) {
-			const rad = this.angle * Math.PI / 180;
+		const rad = this.angle * Math.PI / 180;
+		const dx = Math.cos(rad) * this.distance * this.imageScale;
+		const dy = Math.sin(rad) * this.distance * this.imageScale;
 
-			// Absolute direction so the rect always grows: a signed offset
-			// would shrink the pad when cos or sin is negative.
-			offsetX += Math.abs(Math.cos(rad)) * dist * this.imageScale * 2;
-			offsetY += Math.abs(Math.sin(rad)) * dist * this.imageScale * 2;
+		// Grow only on the shadow side; the blur pad above already covers every edge.
+		if (dx < 0) {
+			target.x += dx;
+			target.width -= dx;
+		} else if (dx > 0) {
+			target.width += dx;
 		}
 
-		target.x -= offsetX;
-		target.y -= offsetY;
-		target.width += offsetX * 2;
-		target.height += offsetY * 2;
+		if (dy < 0) {
+			target.y += dy;
+			target.height -= dy;
+		} else if (dy > 0) {
+			target.height += dy;
+		}
 
 		return target;
 	}

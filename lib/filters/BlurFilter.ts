@@ -1,6 +1,6 @@
 import { BlurTask } from './tasks/BlurTask';
 import { FilterBase } from './FilterBase';
-import { FilterUtils, serialisable, proxyTo } from '../utils/FilterUtils';
+import { serialisable } from '../utils/FilterUtils';
 import { Image2D } from '../image/Image2D';
 import { Rectangle } from '@awayjs/core';
 import { FilterManager } from '../managers/FilterManager';
@@ -9,9 +9,8 @@ import { IBitmapFilter, IBitmapFilterProps } from './IBitmapFilter';
 export interface IBlurFilterProps extends IBitmapFilterProps {
 	blurX: number;
 	blurY: number;
-	// not supported yet
 	quality: number;
-	// not falsh prop, passed from cache
+	// Passed from the cache renderer; not a filter property.
 	imageScale: number;
 }
 export class BlurFilter extends FilterBase implements IBitmapFilter<'blur', IBlurFilterProps> {
@@ -21,12 +20,10 @@ export class BlurFilter extends FilterBase implements IBitmapFilter<'blur', IBlu
 	protected _vBlurTask: BlurTask;
 	public quality: number = 1;
 
-	/**
-	 * The quality value supplied in filter props (typically 1-3).
-	 * <code>quality</code> is overwritten in applyProps with the internal
-	 * blur pass count used by the blur tasks, and must not be used for padding.
-	 */
-	private _paddingQuality: number = 1;
+	// Unscaled composed-blur support, (kernel - 1) * stepSize, in source pixels.
+	// meashurePad multiplies this by imageScale at pad time.
+	private _kernelPadX: number = 0;
+	private _kernelPadY: number = 0;
 
 	@serialisable
 	public imageScale: number = 1;
@@ -59,10 +56,6 @@ export class BlurFilter extends FilterBase implements IBitmapFilter<'blur', IBlu
 		let blurY = this.blurY = props.blurY;
 		let quality = props.quality || 1;
 
-		// Keep the input quality for meashurePad; `quality` below is rewritten
-		// as the number of blur passes needed for the current blur amount.
-		this._paddingQuality = quality;
-
 		blurX = blurX > 1 ? blurX - 1 : 0;
 		blurY = blurY > 1 ? blurY - 1 : 0;
 
@@ -88,6 +81,11 @@ export class BlurFilter extends FilterBase implements IBitmapFilter<'blur', IBlu
 		this._hBlurTask.stepSize = blurX / 2.4;
 		this._vBlurTask.stepSize = blurY / 2.4;
 		this._hBlurTask.kernel = this._vBlurTask.kernel = kernel;
+
+		// The pass step sizes sum to this full stepSize, so the composed
+		// kernel support is (kernel - 1) * stepSize on each axis.
+		this._kernelPadX = (kernel - 1) * (blurX / 2.4);
+		this._kernelPadY = (kernel - 1) * (blurY / 2.4);
 
 		let maxAmount = Math.max(blurX, blurY);
 
@@ -183,25 +181,16 @@ export class BlurFilter extends FilterBase implements IBitmapFilter<'blur', IBlu
 
 	}
 
-	public meashurePad(input: Rectangle, target: Rectangle = input, isBlurFilter: boolean = true): Rectangle {
-		const paddingQuality = Math.min(15, Math.max(1, this._paddingQuality | 0));
-		const pad = FilterUtils.meashureBlurPad(
-			this.blurX,
-			this.blurY,
-			paddingQuality,
-			isBlurFilter
-		);
-
+	public meashurePad(input: Rectangle, target: Rectangle = input): Rectangle {
 		target.copyFrom(input);
 
-		// Pad is in filter (stage-pixel) units; the blur shader offsets are
-		// stepSize * imageScale texels, so the pad must be scaled to cache pixels.
-		const scale = this.imageScale || 1;
+		const padX = Math.ceil(this._kernelPadX * this.imageScale);
+		const padY = Math.ceil(this._kernelPadY * this.imageScale);
 
-		target.x -= pad.x * 2 * scale;
-		target.y -= pad.y * 2 * scale;
-		target.width += pad.x * 4 * scale;
-		target.height += pad.y * 4 * scale;
+		target.x -= padX;
+		target.y -= padY;
+		target.width += padX * 2;
+		target.height += padY * 2;
 
 		return target;
 	}
