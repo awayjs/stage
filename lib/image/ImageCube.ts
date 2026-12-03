@@ -2,6 +2,8 @@ import { ImageUtils } from '../utils/ImageUtils';
 
 import { ImageBase } from './ImageBase';
 
+import { ImageEvent } from '../events/ImageEvent';
+
 export class ImageCube extends ImageBase {
 	public static assetType: string = '[image ImageCube]';
 
@@ -26,7 +28,7 @@ export class ImageCube extends ImageBase {
 		if (this._size == value)
 			return;
 
-		this._setSize(this._size);
+		this._setSize(value);
 	}
 
 	/**
@@ -51,12 +53,17 @@ export class ImageCube extends ImageBase {
 	 * @private
 	 */
 	public _setSize(size: number): void {
-		if (this._size != size)
+		const changed = this._size != size;
+
+		if (changed)
 			this.clear();
 
 		this._size = size;
 
 		this._testDimensions();
+
+		if (changed)
+			this.dispatchEvent(new ImageEvent(ImageEvent.INVALIDATE_SIZE, this));
 	}
 
 	/**

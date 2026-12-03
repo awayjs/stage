@@ -10,6 +10,8 @@ export class ImageEvent extends EventBase {
 
 	private _image: ImageBase;
 
+	public static INVALIDATE_SIZE: string = 'invalidateSize';
+
 	/**
 	 * Create a new ImageEvent
 	 * @param type The event type.

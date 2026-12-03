@@ -4,6 +4,8 @@ import { ImageUtils } from '../utils/ImageUtils';
 
 import { ImageBase } from './ImageBase';
 
+import { ImageEvent } from '../events/ImageEvent';
+
 export class Image2D extends ImageBase {
 	public static assetType: string = '[image Image2D]';
 
@@ -94,6 +96,8 @@ export class Image2D extends ImageBase {
 		this._rect.height = height;
 
 		this._testDimensions();
+
+		this.dispatchEvent(new ImageEvent(ImageEvent.INVALIDATE_SIZE, this));
 	}
 
 	/**
