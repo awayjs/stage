@@ -95,9 +95,9 @@ export class DropShadowFilter extends FilterBase implements IBitmapFilter<'dropS
 		// distance offset, but the blurred knockout still needs the blur
 		// kernel pad so the inner falloff is correct.
 		if (this.inner)
-			return this._blurFilter.meashurePad(input, target, false);
+			return this._blurFilter.meashurePad(input, target);
 
-		target = this._blurFilter.meashurePad(input, target, false);
+		target = this._blurFilter.meashurePad(input, target);
 
 		const rad = this.angle * Math.PI / 180;
 		const dx = Math.cos(rad) * this.distance * this.imageScale;

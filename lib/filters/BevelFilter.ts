@@ -106,9 +106,9 @@ export class BevelFilter extends FilterBase implements IBitmapFilter<'bevel', IB
 		// distance offset, but the blurred knockout still needs the blur
 		// kernel pad so the inner falloff is correct.
 		if (this.type === 'inner')
-			return this._blurFilter.meashurePad(input, target, false);
+			return this._blurFilter.meashurePad(input, target);
 
-		target = this._blurFilter.meashurePad(input, target, false);
+		target = this._blurFilter.meashurePad(input, target);
 
 		// Highlight and shadow travel opposite ways, so both sides grow by one distance.
 		const dist = Math.abs(this.distance);
