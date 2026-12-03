@@ -1,6 +1,6 @@
 {
   "name": "@awayjs/stage",
-  "version": "0.11.172",
+  "version": "0.11.174",
   "description": "Stage for AwayJS",
   "main": "bundle/awayjs-stage.umd.js",
   "module": "dist/index.js",
@@ -21,8 +21,8 @@
     "watch": "npm run tsc -- --w",
     "prebuild": "npm run clean:dist",
     "eslint": "eslint ./lib --fix",
-    "eslint:commit": "npm run eslint && npm run --silent gitdiff || git add -u && git commit -m \"fixed by eslint\"",
-    "gitdiff": "git diff --quiet && git diff --cached --quiet",
+    "eslint:commit": "npm run eslint && git diff --quiet ./lib || (git add ./lib && git commit -m \"fixed by eslint\")",
+    "gitdiff": "git diff --quiet ./lib && git diff --cached --quiet ./lib",
     "build": "npm run tsc:build && npm run rollup",
     "copyVersionToIndex": "node ./copyVersionToIndex && git add ./index.ts && git commit -m \"update version number in index.ts\"",
     "preversion": "npm run gitdiff && npm run eslint:commit || exit 0",
