@@ -112,8 +112,9 @@ export class BevelFilter extends FilterBase implements IBitmapFilter<'bevel', IB
 		if (this.type !== 'inner' && dist > 0) {
 			const rad = this.angle * Math.PI / 180;
 
-			offsetX += Math.abs(Math.cos(rad)) * dist * this.imageScale * 2;
-			offsetY += Math.abs(Math.sin(rad)) * dist * this.imageScale * 2;
+			// One distance per side; width/height already grow by offset * 2.
+			offsetX += Math.abs(Math.cos(rad)) * dist * this.imageScale;
+			offsetY += Math.abs(Math.sin(rad)) * dist * this.imageScale;
 		}
 
 		target.x -= offsetX;

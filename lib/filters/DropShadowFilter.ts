@@ -103,8 +103,9 @@ export class DropShadowFilter extends FilterBase implements IBitmapFilter<'dropS
 
 			// Absolute direction so the rect always grows: a signed offset
 			// would shrink the pad when cos or sin is negative.
-			offsetX += Math.abs(Math.cos(rad)) * dist * this.imageScale * 2;
-			offsetY += Math.abs(Math.sin(rad)) * dist * this.imageScale * 2;
+			// One distance per side; width/height already grow by offset * 2.
+			offsetX += Math.abs(Math.cos(rad)) * dist * this.imageScale;
+			offsetY += Math.abs(Math.sin(rad)) * dist * this.imageScale;
 		}
 
 		target.x -= offsetX;
