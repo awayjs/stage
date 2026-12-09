@@ -131,15 +131,10 @@ export class RenderTargetWebGLMSAA extends RenderTargetWebGL {
 	}
 
 	public dispose() {
-		// MSAA not pooled!
-		this.unload();
-	}
-
-	public unload() {
 		this._context._gl.deleteRenderbuffer(this._color);
 		this._color = null;
 		this._drawTarget = null;
 
-		super.unload();
+		super.dispose();
 	}
 }

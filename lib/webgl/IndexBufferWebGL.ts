@@ -1,28 +1,10 @@
 import { IIndexBuffer } from '../base/IIndexBuffer';
-import { IUnloadable } from '../managers/UnloadManager';
-import { Settings } from '../Settings';
-import { BufferPool } from './BufferPool';
 import { ContextWebGL } from './ContextWebGL';
 
-export class IndexBufferWebGL implements IIndexBuffer, IUnloadable {
-
-	private static _pool: BufferPool<IndexBufferWebGL>;
-
-	public static get pool() {
-		if (!Settings.ENABLE_BUFFER_POOLING) return null;
-		return this._pool || (this._pool = new BufferPool(IndexBufferWebGL));
-	}
-
+export class IndexBufferWebGL implements IIndexBuffer {
 	public static create(context: ContextWebGL, numIndices: number) {
-		if (!Settings.ENABLE_BUFFER_POOLING) {
-			return new IndexBufferWebGL(context, numIndices);
-		}
-
-		return this.pool.create(context, numIndices);
+		return new IndexBufferWebGL(context, numIndices);
 	}
-
-	public lastUsedTime: number;
-	public canUnload: boolean = true;
 
 	private _gl: WebGLRenderingContext;
 	private _numIndices: number;
@@ -55,20 +37,6 @@ export class IndexBufferWebGL implements IIndexBuffer, IUnloadable {
 	}
 
 	public dispose(): void {
-		if (Settings.ENABLE_BUFFER_POOLING && IndexBufferWebGL.pool.store(this)) {
-			return;
-		}
-
-		this.unload();
-	}
-
-	public apply(_gl: WebGLRenderingContext, numIndices: number) {
-		this._numIndices = numIndices;
-	}
-
-	public unload(): void {
-		Settings.ENABLE_BUFFER_POOLING && IndexBufferWebGL.pool.remove(this);
-
 		this._gl.deleteBuffer(this._buffer);
 		this._buffer = null;
 
