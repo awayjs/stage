@@ -1,4 +1,4 @@
-import { ColorTransform, Matrix, Rectangle, Point, ColorUtils, IAssetAdapter, AssetEvent, IAsset } from '@awayjs/core';
+import { ColorTransform, Matrix, Rectangle, Point, ColorUtils, AssetEvent, IAsset } from '@awayjs/core';
 import { UnloadManager, IUnloadable, UnloadService } from './../managers/UnloadManager';
 import { Image2D } from './Image2D';
 import { BitmapImageChannel } from './BitmapImageChannel';
@@ -64,22 +64,6 @@ import { Settings } from './../Settings';
  * is 2,880 pixels in height and 2,880 in width.</p>
  */
 
-let HAS_REF = ('WeakRef' in window);
-let alerted = false;
-
-function REF_ENABLED() {
-	if (alerted) return HAS_REF;
-
-	alerted = true;
-	HAS_REF = HAS_REF && Settings.ENABLE_WEAK_REF;
-
-	if (HAS_REF) {
-		console.debug('[ImageBitmap2D Experemental] Use WeakRef for ImageBitmap2D');
-	}
-
-	return HAS_REF;
-}
-
 function fastARGB_to_ABGR(val: number, hasAlpha = true) {
 	const a = hasAlpha ? (val & 0xff000000) : 0xff000000;
 	return (a
@@ -135,9 +119,6 @@ export class BitmapImage2D extends Image2D implements IUnloadable {
 
 	protected _isSymbolSource: boolean = false;
 	protected _data: Uint8ClampedArray;
-	protected _isWeakRef: boolean = false;
-	protected _finalizer: FinalizationRegistry<any>;
-	protected _weakRefAdapter: WeakRef<IAssetAdapter>;
 	protected _transparent: boolean;
 	protected _unpackPMA: boolean = true;
 	protected _stage: Stage;
@@ -424,68 +405,6 @@ export class BitmapImage2D extends Image2D implements IUnloadable {
 		return true;
 	}
 
-	/**
-	 * @description transfer adapter to weak mode
-	 * Reference will dropped, and adapter destroyed after collecting a adapter
-	 */
-	public useWeakRef() {
-		if (!REF_ENABLED() || this._isWeakRef) {
-			return;
-		}
-
-		this._isWeakRef = true;
-
-		if (!this._finalizer) {
-			this._finalizer = new FinalizationRegistry(this.onAdapterDropped.bind(this));
-		}
-
-		this.adapter = this._adapter;
-	}
-
-	public unuseWeakRef() {
-		if (!this._isWeakRef) {
-			return;
-		}
-
-		this._isWeakRef = false;
-		this._finalizer.unregister(this);
-		this._weakRefAdapter = null;
-		this.adapter = this._adapter;
-	}
-
-	get isWeakRef() {
-		return this._isWeakRef;
-	}
-
-	set adapter(v: IAssetAdapter) {
-
-		if (this._isWeakRef) {
-
-			this._finalizer.unregister(this);
-
-			if (v) {
-				this._weakRefAdapter = new WeakRef<IAssetAdapter>(v);
-				this._finalizer.register(v, this.id, this);
-			} else {
-				this._weakRefAdapter = null;
-			}
-
-			// drop hard ref
-			this._adapter = null;
-		} else {
-			this._adapter = v;
-		}
-	}
-
-	get adapter() {
-		return  (this._weakRefAdapter ? this._weakRefAdapter.deref() : this._adapter) || this;
-	}
-
-	private onAdapterDropped(id: number) {
-		console.debug('[ImageBitmap2D Experemental] Disposing adaptee, GC runs for:', id);
-		this.dispose();
-	}
-
 	public copyTo(target: BitmapImage2D): void {
 		// Raw storage copy (preserves PMA vs straight); avoid setPixels which premuls.
 		const src = this.getDataInternal(true);
@@ -693,10 +612,6 @@ export class BitmapImage2D extends Image2D implements IUnloadable {
 	 */
 	public dispose(): void {
 		BitmapImage2D.getManager(this._stage)?.removeTask(this);
-
-		if (this._isWeakRef) {
-			this._finalizer.unregister(this);
-		}
 
 		this._data = null;
 		this._rect = null;

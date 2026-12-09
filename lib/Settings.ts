@@ -7,7 +7,6 @@ export interface IStageSettings {
 	ENABLE_ANTIALIAS: boolean;
 	PROFILE_CONTEXT_LOST: boolean;
 
-	ENABLE_WEAK_REF: boolean;
 	ENABLE_UNLOAD_BITMAP: boolean;
 	ENABLE_UNLOAD_TEXTURE: boolean;
 	ENABLE_TEXTURE_POOLING: boolean;
@@ -57,12 +56,6 @@ export const Settings: IStageSettings = ConfigManager.instance.addStore<any>('st
 	 * @default true
 	 */
 	ENABLE_ANTIALIAS: true,
-
-	/**
-	 * @description Enable weak reference for track when adatpee is remove by GC
-	 * and trigering a dispose
-	 */
-	ENABLE_WEAK_REF: true,
 
 	/**
 	* @description Insert Context Lost check command after commands that can potentially drop context
