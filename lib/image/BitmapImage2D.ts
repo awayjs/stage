@@ -224,11 +224,6 @@ export class BitmapImage2D extends Image2D {
 		super.invalidate();
 	}
 
-	// not locked and not the source of a symbol
-	public get canDispose(): boolean {
-		return !this._locked && !this._isSymbolSource;
-	}
-
 	private _customMipLevels: BitmapImage2D[];
 
 	public addMipLevel(newLevel: BitmapImage2D): void {
