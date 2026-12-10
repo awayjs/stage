@@ -94,6 +94,9 @@ export class Image2D extends ImageBase {
 		this._rect.height = height;
 
 		this._testDimensions();
+
+		// owners read the new size, so they are notified after it is stored
+		this.invalidateOwners();
 	}
 
 	/**
