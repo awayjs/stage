@@ -764,7 +764,7 @@ export class ContextWebGL implements IContextGL {
 
 		if (!buffer) {
 			if (location > -1) {
-				gl.disableVertexAttribArray(index);
+				gl.disableVertexAttribArray(location);
 			}
 			return;
 		}
