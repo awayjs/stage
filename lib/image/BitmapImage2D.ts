@@ -1,10 +1,8 @@
-import { ColorTransform, Matrix, Rectangle, Point, ColorUtils, IAssetAdapter, AssetEvent, IAsset } from '@awayjs/core';
-import { UnloadManager, IUnloadable, UnloadService } from './../managers/UnloadManager';
+import { ColorTransform, Matrix, Rectangle, Point, ColorUtils, IAsset } from '@awayjs/core';
 import { Image2D } from './Image2D';
 import { BitmapImageChannel } from './BitmapImageChannel';
 import { LehmerRng } from '../utils/LehmerRng';
 import { Turbulence } from '../utils/Turbulence';
-import { Settings } from './../Settings';
 
 /**
  * The BitmapImage2D export class lets you work with the data(pixels) of a Bitmap
@@ -64,22 +62,6 @@ import { Settings } from './../Settings';
  * is 2,880 pixels in height and 2,880 in width.</p>
  */
 
-let HAS_REF = ('WeakRef' in window);
-let alerted = false;
-
-function REF_ENABLED() {
-	if (alerted) return HAS_REF;
-
-	alerted = true;
-	HAS_REF = HAS_REF && Settings.ENABLE_WEAK_REF;
-
-	if (HAS_REF) {
-		console.debug('[ImageBitmap2D Experemental] Use WeakRef for ImageBitmap2D');
-	}
-
-	return HAS_REF;
-}
-
 function fastARGB_to_ABGR(val: number, hasAlpha = true) {
 	const a = hasAlpha ? (val & 0xff000000) : 0xff000000;
 	return (a
@@ -99,35 +81,8 @@ interface LazyImageSymbolTag {
 	}
 }
 
-export class BitmapImage2D extends Image2D implements IUnloadable {
-	public static UNLOAD_EVENT = 'unload';
-
+export class BitmapImage2D extends Image2D {
 	public static assetType: string = '[image BitmapImage2D]';
-
-	public static _unloadManager: UnloadManager<BitmapImage2D>;
-
-	public static getManager(stage: Stage): UnloadManager<BitmapImage2D> {
-		if (!Settings.ENABLE_UNLOAD_BITMAP || !stage) {
-			return null;
-		}
-
-		if (this._unloadManager) {
-			return this._unloadManager;
-		}
-
-		const hasFence = (<ContextWebGL> stage.context).hasFence;
-
-		this._unloadManager = UnloadService.createManager({
-			name : 'BitmapImage2D' + (hasFence ? 'async' : ''),
-			priority: 0,
-			maxUnloadTasks: (hasFence
-				? Settings.MAX_BITMAP_UNLOAD_TASKS_ASYNC
-				: Settings.MAX_BITMAP_UNLOAD_TASKS),
-			exectionPeriod: 100, // every 100 ms GC will runs to unload bitmap
-		});
-
-		return this._unloadManager;
-	}
 
 	private _asyncRead: Promise<boolean>;
 
@@ -135,9 +90,6 @@ export class BitmapImage2D extends Image2D implements IUnloadable {
 
 	protected _isSymbolSource: boolean = false;
 	protected _data: Uint8ClampedArray;
-	protected _isWeakRef: boolean = false;
-	protected _finalizer: FinalizationRegistry<any>;
-	protected _weakRefAdapter: WeakRef<IAssetAdapter>;
 	protected _transparent: boolean;
 	protected _unpackPMA: boolean = true;
 	protected _stage: Stage;
@@ -272,40 +224,6 @@ export class BitmapImage2D extends Image2D implements IUnloadable {
 		super.invalidate();
 	}
 
-	public isUnloaded = false;
-	public lastUsedTime = 0;
-	public get canUnload(): boolean {
-		return !this._locked && !this._isSymbolSource;
-	}
-
-	public unmarkToUnload() {
-		BitmapImage2D.getManager(this._stage)?.removeTask(this);
-	}
-
-	public markToUnload() {
-		if (!BitmapImage2D.getManager(this._stage)) return;
-		if (this._isSymbolSource) return;
-
-		this.lastUsedTime = BitmapImage2D._unloadManager.correctedTime;
-
-		// add before, because task can be already exist
-		// and if we a run GC before - it kill texture
-		BitmapImage2D._unloadManager.addTask(this);
-
-		// run execution when is marked that used
-		// const count = BitmapImage2D.unloadManager.execute();
-		// count && console.debug('[BitmapImage2D Experemental] Texture was unloaded from GPU by timer:', count);
-	}
-
-	public unload(): void {
-		// copy buffer back to _data
-		// this.syncData();
-		// dispose texture
-		this.lastUsedTime = -1;
-		this.dispatchEvent(new AssetEvent(BitmapImage2D.UNLOAD_EVENT, this));
-		this.invalidateGPU();
-	}
-
 	private _customMipLevels: BitmapImage2D[];
 
 	public addMipLevel(newLevel: BitmapImage2D): void {
@@ -384,11 +302,6 @@ export class BitmapImage2D extends Image2D implements IUnloadable {
 
 		super(width, height, powerOfTwo);
 
-		if (stage) {
-			// init
-			BitmapImage2D.getManager(stage);
-		}
-
 		//this._data = new Uint8ClampedArray(4 * this._rect.width * this._rect.height);
 		this._transparent = transparent;
 		this._stage = stage;
@@ -422,68 +335,6 @@ export class BitmapImage2D extends Image2D implements IUnloadable {
 		this._lazySymbol = null;
 
 		return true;
-	}
-
-	/**
-	 * @description transfer adapter to weak mode
-	 * Reference will dropped, and adapter destroyed after collecting a adapter
-	 */
-	public useWeakRef() {
-		if (!REF_ENABLED() || this._isWeakRef) {
-			return;
-		}
-
-		this._isWeakRef = true;
-
-		if (!this._finalizer) {
-			this._finalizer = new FinalizationRegistry(this.onAdapterDropped.bind(this));
-		}
-
-		this.adapter = this._adapter;
-	}
-
-	public unuseWeakRef() {
-		if (!this._isWeakRef) {
-			return;
-		}
-
-		this._isWeakRef = false;
-		this._finalizer.unregister(this);
-		this._weakRefAdapter = null;
-		this.adapter = this._adapter;
-	}
-
-	get isWeakRef() {
-		return this._isWeakRef;
-	}
-
-	set adapter(v: IAssetAdapter) {
-
-		if (this._isWeakRef) {
-
-			this._finalizer.unregister(this);
-
-			if (v) {
-				this._weakRefAdapter = new WeakRef<IAssetAdapter>(v);
-				this._finalizer.register(v, this.id, this);
-			} else {
-				this._weakRefAdapter = null;
-			}
-
-			// drop hard ref
-			this._adapter = null;
-		} else {
-			this._adapter = v;
-		}
-	}
-
-	get adapter() {
-		return  (this._weakRefAdapter ? this._weakRefAdapter.deref() : this._adapter) || this;
-	}
-
-	private onAdapterDropped(id: number) {
-		console.debug('[ImageBitmap2D Experemental] Disposing adaptee, GC runs for:', id);
-		this.dispose();
 	}
 
 	public copyTo(target: BitmapImage2D): void {
@@ -593,7 +444,6 @@ export class BitmapImage2D extends Image2D implements IUnloadable {
 	public copyChannel(sourceBitmap: BitmapImage2D, sourceRect: Rectangle, destPoint: Point, sourceChannel: number, destChannel: number): void {
 
 		this._lastUsedFill = null;
-		this.unmarkToUnload();
 
 		if (destChannel != 8 || !this._imageDataDirty && !sourceBitmap._imageDataDirty) {
 			const sourceData: Uint8ClampedArray = sourceBitmap.data;
@@ -692,12 +542,6 @@ export class BitmapImage2D extends Image2D implements IUnloadable {
 	 *
 	 */
 	public dispose(): void {
-		BitmapImage2D.getManager(this._stage)?.removeTask(this);
-
-		if (this._isWeakRef) {
-			this._finalizer.unregister(this);
-		}
-
 		this._data = null;
 		this._rect = null;
 		this._transparent = null;
@@ -1670,26 +1514,6 @@ import { Stage } from '../Stage';
  * @class away.pool.ImageObjectBase
  */
 export class _Stage_BitmapImage2D extends _Stage_Image2D {
-	private onUnload = () =>{
-		if (this._texture) {
-			this._texture.dispose();
-			this._texture = null;
-			this._invalid = true;
-			(<BitmapImage2D> this.image).wasUpload = false;
-		}
-	}
-
-	public init(image: BitmapImage2D, pool: Stage): void {
-		super.init(image, pool);
-
-		image.addEventListener(BitmapImage2D.UNLOAD_EVENT, this.onUnload);
-	}
-
-	public onClear() {
-		this.image?.removeEventListener(BitmapImage2D.UNLOAD_EVENT, this.onUnload);
-		super.onClear();
-	}
-
 	public getTexture(): ITextureBase {
 		const image = <BitmapImage2D> this.image;
 
@@ -1697,7 +1521,6 @@ export class _Stage_BitmapImage2D extends _Stage_Image2D {
 			throw 'Illegal upload of disposed BitmapImage2D:' + image.id;
 		}
 
-		image.markToUnload();
 		super.getTexture();
 
 		const pixels = <Uint8ClampedArray>(image.getDataInternal(false, true));

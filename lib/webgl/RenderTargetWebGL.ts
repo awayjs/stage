@@ -1,5 +1,4 @@
 import { Point, Rectangle } from '@awayjs/core';
-import { IUnloadable } from '../managers/UnloadManager';
 import { ContextWebGL } from './ContextWebGL';
 import { TextureWebGL } from './TextureWebGL';
 
@@ -28,11 +27,9 @@ export class RenderTargetPool {
 	}
 }
 
-export class RenderTargetWebGL implements IUnloadable {
+export class RenderTargetWebGL {
 	public isMsaaTarget = false;
 	public readonly id: number;
-	/*internal*/ lastUsedTime: number;
-	/*internal*/ canUnload: boolean;
 
 	/*internal*/ _framebuffer: WebGLFramebuffer;
 	protected _depthStencil: WebGLRenderbuffer;
@@ -164,10 +161,6 @@ export class RenderTargetWebGL implements IUnloadable {
 			return;
 		}*/
 
-		this.unload();
-	}
-
-	public unload(): void {
 		const gl = this._context._gl;
 		const fb = this._framebuffer;
 		const rb = this._depthStencil;

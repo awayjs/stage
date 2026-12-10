@@ -29,7 +29,6 @@ import { StageManager } from './managers/StageManager';
 import { ContextWebGL } from './webgl/ContextWebGL';
 import { ContextGLClearMask } from './base/ContextGLClearMask';
 import { Image2D } from './image/Image2D';
-import { UnloadService } from './managers/UnloadManager';
 import { ImageUtils } from './utils/ImageUtils';
 import { TouchPoint } from './base/TouchPoint';
 import { FilterManager } from './managers/FilterManager';
@@ -182,7 +181,6 @@ export class Stage extends EventDispatcher implements IAbstractionPool {
 	 */
 	public present() {
 		this._context.present();
-		UnloadService.executeAll();
 
 		for (const call of this._frameEndCallbackOnce) {
 			call();
@@ -498,8 +496,6 @@ export class Stage extends EventDispatcher implements IAbstractionPool {
 		this.freeContext();
 		this._stageManager = null;
 		this._stageIndex = -1;
-
-		UnloadService.clearAll();
 	}
 
 	/**
