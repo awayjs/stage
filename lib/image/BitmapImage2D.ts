@@ -1514,12 +1514,6 @@ import { Stage } from '../Stage';
  * @class away.pool.ImageObjectBase
  */
 export class _Stage_BitmapImage2D extends _Stage_Image2D {
-	// dispose the texture now; the next getTexture creates and uploads a new one
-	public dropTexture(): void {
-		this._texture.dispose();
-		this._texture = null;
-	}
-
 	public getTexture(): ITextureBase {
 		const image = <BitmapImage2D> this.image;
 
