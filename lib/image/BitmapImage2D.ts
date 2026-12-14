@@ -937,7 +937,13 @@ export class BitmapImage2D extends Image2D {
 	 */
 	public fillRect(rect: Rectangle, color: number, useCPU: boolean = false): void {
 		//ensure we reset initial color to stop recursive texture writes
+		const initial = this._initalFillColor;
 		this._initalFillColor = null;
+
+		// a partial fill keeps the pending initial fill
+		if (initial !== null && !rect.equals(this._rect))
+			this.fillRect(this._rect, initial, useCPU);
+
 		if (useCPU) {
 			if (!this._data) {
 				try {
@@ -1112,7 +1118,7 @@ export class BitmapImage2D extends Image2D {
 			return ((a << 24)
 				| (((r * ((0xFF << 8) / a | 0) + 0x7F) >> 8) << 16)
 				| (((g * ((0xFF << 8) / a | 0) + 0x7F) >> 8) << 8)
-				| ((b * ((0xFF << 8) / a | 0) + 0x7F) >> 8));
+				| ((b * ((0xFF << 8) / a | 0) + 0x7F) >> 8)) >>> 0;
 		}
 
 		return ((a << 24) | (r << 16) | (g << 8) | b) >>> 0;
