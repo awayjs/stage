@@ -1118,7 +1118,7 @@ export class BitmapImage2D extends Image2D {
 			return ((a << 24)
 				| (((r * ((0xFF << 8) / a | 0) + 0x7F) >> 8) << 16)
 				| (((g * ((0xFF << 8) / a | 0) + 0x7F) >> 8) << 8)
-				| ((b * ((0xFF << 8) / a | 0) + 0x7F) >> 8));
+				| ((b * ((0xFF << 8) / a | 0) + 0x7F) >> 8)) >>> 0;
 		}
 
 		return ((a << 24) | (r << 16) | (g << 8) | b) >>> 0;
