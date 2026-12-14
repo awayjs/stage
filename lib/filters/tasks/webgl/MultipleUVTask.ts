@@ -48,7 +48,7 @@ export class MultipleUVTask extends TaskBaseWebGL {
 	 * @param _limits Generate vUvLim that represent bounds of UV
 	 */
 	constructor(
-		private _uvBlocks = 1,
+		protected _uvBlocks = 1,
 		private  _limits = false
 	) {
 		super(false);
@@ -78,6 +78,8 @@ export class MultipleUVTask extends TaskBaseWebGL {
 	public uploadVertexData() {
 		this.computeVertexData();
 		this._program3D.uploadUniform('uPosMatrix', this.posMatrix);
-		this._program3D.uploadUniform('uTexMatrix', this._uvMatricesBuffer);
+		// upload only the declared uv blocks
+		this._program3D.uploadUniform('uTexMatrix',
+			this._uvBlocks > 1 ? this._uvMatricesBuffer : this.uvMatrices[0]);
 	}
 }
