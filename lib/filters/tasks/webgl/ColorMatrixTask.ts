@@ -55,7 +55,7 @@ const FRAG = (mode: '' | 'transform' | 'matrix', composite: string) =>`
 precision highp float;
 uniform sampler2D fs0;
 
-varying vec2 vUv[1];
+varying vec2 vUv[2];
 
 ${ mode === 'transform'
 		? TRANSFORM_PART
@@ -88,7 +88,8 @@ export class ColorMatrixTask extends MultipleUVTask {
 	private _mode: '' | 'transform' | 'matrix' = '';
 
 	constructor() {
-		super(1, false);
+		// second uv is the composite backdrop
+		super(2, false);
 	}
 
 	public setCompositeBlend(blend: string): boolean {
