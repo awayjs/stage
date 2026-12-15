@@ -53,7 +53,8 @@ export class RenderTargetWebGL {
 		protected _context: ContextWebGL,
 		public readonly width: number,
 		public readonly height: number,
-		protected _colorOnly = false
+		protected _colorOnly = false,
+		protected _samples = 8
 	) {
 		this.init();
 	}

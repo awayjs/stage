@@ -183,7 +183,7 @@ export class TextureContextWebGL {
 	public setRenderToTexture(
 		target: TextureBaseWebGL,
 		enableDepthAndStencil: boolean = false,
-		antiAlias: boolean = true
+		antiAlias: number = 8
 	): void {
 
 		if (this._currentRT) {
@@ -201,7 +201,7 @@ export class TextureContextWebGL {
 		this.bindRenderTarget(null, true);
 	}
 
-	/*internal*/ setFrameBuffer(target: TextureWebGL, enableDepthAndStencil: boolean, antiAlias: boolean) {
+	/*internal*/ setFrameBuffer(target: TextureWebGL, enableDepthAndStencil: boolean, antiAlias: number) {
 
 		const width = target.width;
 		const height = target.height;
@@ -223,7 +223,7 @@ export class TextureContextWebGL {
 		this._context.setViewport(0,0,width,height);
 	}
 
-	/*internal*/ initFrameBuffer(target: TextureWebGL, antiAlias: boolean, depthStencil: boolean) {
+	/*internal*/ initFrameBuffer(target: TextureWebGL, antiAlias: number, depthStencil: boolean) {
 		const width = target.width;
 		const height = target.height;
 
@@ -232,8 +232,8 @@ export class TextureContextWebGL {
 		rt.linkTexture(target);
 
 		// only webgl2 have msaa
-		if (antiAlias && this._context.glVersion === 2) {
-			const msaa = new RenderTargetWebGLMSAA(this._context, width, height, !depthStencil);
+		if (antiAlias > 1 && this._context.glVersion === 2) {
+			const msaa = new RenderTargetWebGLMSAA(this._context, width, height, !depthStencil, antiAlias);
 
 			msaa.linkTarget(rt);
 			rt = msaa;
@@ -249,7 +249,7 @@ export class TextureContextWebGL {
 		const prefRT = this._currentRT;
 
 		if (!target._renderTarget) {
-			this.initFrameBuffer(target, false, false);
+			this.initFrameBuffer(target, 0, false);
 		}
 
 		const targetFrameBuffer = target._renderTarget.drawBuffer;

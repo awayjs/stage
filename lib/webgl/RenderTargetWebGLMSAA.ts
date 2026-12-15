@@ -31,7 +31,9 @@ export class RenderTargetWebGLMSAA extends RenderTargetWebGL {
 		const width = this.width;
 		const height = this.height;
 
-		const GL_MAX_MSAA = gl.getParameter(gl.MAX_SAMPLES);
+		// 8 or more means the device max, lower values are used as is
+		const GL_MAX_SAMPLES = gl.getParameter(gl.MAX_SAMPLES);
+		const GL_MAX_MSAA = this._samples < 8 ? Math.min(this._samples, GL_MAX_SAMPLES) : GL_MAX_SAMPLES;
 		const GL_RB = gl.RENDERBUFFER;
 		const GL_FB = gl.FRAMEBUFFER;
 		const GL_C_ATTACH = gl.COLOR_ATTACHMENT0;
