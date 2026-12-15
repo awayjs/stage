@@ -802,7 +802,7 @@ export class ContextWebGL implements IContextGL {
 		this._texContext.setRenderToTexture(
 			target,
 			enableDepthAndStencil,
-			antiAlias > 1,
+			antiAlias,
 		);
 
 		this.assertLost('setRenderToTexture');

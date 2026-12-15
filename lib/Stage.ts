@@ -251,7 +251,7 @@ export class Stage extends EventDispatcher implements IAbstractionPool {
 			const targetStageElement = this.abstractions.getAbstraction<_Stage_ImageBase>(target);
 			const antiallias = typeof target.antialiasQuality === 'number' // for SceneImage2D MSAA
 				? target.antialiasQuality
-				: this._antiAlias;
+				: this._antiAlias > 1 ? 8 : 0; // 8 is the device max
 			this._context.setRenderToTexture(
 				targetStageElement.getTexture(),
 				enableDepthAndStencil,
