@@ -2,19 +2,41 @@
 import { OpLUT } from './OpLUT';
 
 export const enum OPPCODES {
+	Mat33 = 0x17,
 	Mat44 = 0x18,
+	Mat43 = 0x19,
 }
 
 export class Mapping {
 	static lib: Record<OPPCODES, string> = {
+		[OPPCODES.Mat33]: `
+// agal lib fun: multiply matrix3x3 onto v
+vec3 mul_mat33 (vec3 v, vec3 c0, vec3 c1, vec3 c2) {
+	return vec3(
+		dot(v, c0),
+		dot(v, c1),
+		dot(v, c2)
+	);
+}
+`,
 		[OPPCODES.Mat44]: `
 // agal lib fun: multiply matrix4 onto v
-vec4 mul_mat44 (int matIndex, vec4 v, vec4 c0, vec4 c1, vec4 c2, vec4 c3) {
+vec4 mul_mat44 (vec4 v, vec4 c0, vec4 c1, vec4 c2, vec4 c3) {
 	return vec4(
 		dot(v, c0),
 		dot(v, c1),
 		dot(v, c2),
 		dot(v, c3)
+	);
+}
+`,
+		[OPPCODES.Mat43]: `
+// agal lib fun: multiply matrix4x3 onto v
+vec3 mul_mat43 (vec4 v, vec4 c0, vec4 c1, vec4 c2) {
+	return vec3(
+		dot(v, c0),
+		dot(v, c1),
+		dot(v, c2)
 	);
 }
 `
@@ -48,10 +70,12 @@ vec4 mul_mat44 (int matIndex, vec4 v, vec4 c0, vec4 c1, vec4 c2, vec4 c3) {
 		new OpLUT('%dest = %cast(abs(%a));\n', 0, true, true, false, null, null, null, null, null, null), //abs                     //20
 		new OpLUT('%dest = %cast(%a * -1.0);\n', 0, true, true, false, null, null, null, null, null, null), //neg                   //21
 		new OpLUT('%dest = %cast(clamp(%a,0.0,1.0));\n', 0, true, true, false, null, null, null, null, null, null), //sat           //22
-		new OpLUT('%dest = %cast(dot(vec3(%a),vec3(%b)));\n', null, true, true, true, 3, 3, true, null, null, null), //m33          //23
+		// has mat33 lib
+		new OpLUT('%dest = %cast(mul_mat33(vec3(%a),vec3(%b0),vec3(%b1),vec3(%b2)).%dm);\n', null, true, true, true, 3, 3, true, null, null, null), //m33          //23
 		// has mat44 lib
-		new OpLUT('%dest = %cast(mul_mat44(%ib,vec4(%a),%mc[%ib],%mc[%ib+1],%mc[%ib+2],%mc[%ib+3]));\n', null, true, true, true, 4, 4, true, null, null, null), //m44          //24
-		new OpLUT('%dest = %cast(dot(vec4(%a),vec4(%b)));\n', null, true, true, true, 4, 3, true, null, null, null), //m43          //25
+		new OpLUT('%dest = %cast(mul_mat44(vec4(%a),vec4(%b0),vec4(%b1),vec4(%b2),vec4(%b3)).%dm);\n', null, true, true, true, 4, 4, true, null, null, null), //m44          //24
+		// has mat43 lib
+		new OpLUT('%dest = %cast(mul_mat43(vec4(%a),vec4(%b0),vec4(%b1),vec4(%b2)).%dm);\n', null, true, true, true, 4, 3, true, null, null, null), //m43          //25
 		//s:string, flags:number, dest:boolean, a:boolean, b:boolean, matrixwidth:number, matrixheight:number, ndwm:boolean, scaler:boolean, dm:boolean, lod:boolean
 		new OpLUT('%dest = %cast(dFdx(%a));\n', 0, true, true, false, null, null, null, null, null, null), //dFdx                   //26
 		new OpLUT('%dest = %cast(dFdy(%a));\n', 0, true, true, false, null, null, null, null, null, null), //dFdy                   //27

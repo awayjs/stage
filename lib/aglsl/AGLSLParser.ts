@@ -221,10 +221,19 @@ export class AGLSLParser {
 				}
 
 				if (token.b) {
-					line = line.replace(
-						'%b',
-						this.sourcetostring(token.b, sl, dwm, lutentry.scalar, desc, tag, es300)
-					);
+					if (hasLib && lutentry.matrixheight) {
+						for (let row = 0; row < lutentry.matrixheight; row++) {
+							line = line.replace(
+								'%b' + row,
+								this.sourcetostring(token.b, row, dwm, lutentry.scalar, desc, tag, es300)
+							);
+						}
+					} else {
+						line = line.replace(
+							'%b',
+							this.sourcetostring(token.b, sl, dwm, lutentry.scalar, desc, tag, es300)
+						);
+					}
 					line = line.split('%ib').join('' + token.b.regnum);
 					line = line.split('%mc').join(desc.header.type[0] + 'c');
 
