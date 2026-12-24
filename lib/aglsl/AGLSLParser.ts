@@ -225,7 +225,8 @@ export class AGLSLParser {
 						'%b',
 						this.sourcetostring(token.b, sl, dwm, lutentry.scalar, desc, tag, es300)
 					);
-					line = line.replace('%ib', '' + token.b.regnum);
+					line = line.split('%ib').join('' + token.b.regnum);
+					line = line.split('%mc').join(desc.header.type[0] + 'c');
 
 					if (token.b.regtype == 0x5) {
 						// sampler dim

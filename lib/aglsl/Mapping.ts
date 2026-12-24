@@ -9,12 +9,12 @@ export class Mapping {
 	static lib: Record<OPPCODES, string> = {
 		[OPPCODES.Mat44]: `
 // agal lib fun: multiply matrix4 onto v
-vec4 mul_mat44 (int matIndex, vec4 v) {
+vec4 mul_mat44 (int matIndex, vec4 v, vec4 c0, vec4 c1, vec4 c2, vec4 c3) {
 	return vec4(
-		dot(v, vc[matIndex + 0]),
-		dot(v, vc[matIndex + 1]),
-		dot(v, vc[matIndex + 2]),
-		dot(v, vc[matIndex + 3])
+		dot(v, c0),
+		dot(v, c1),
+		dot(v, c2),
+		dot(v, c3)
 	);
 }
 `
@@ -50,7 +50,7 @@ vec4 mul_mat44 (int matIndex, vec4 v) {
 		new OpLUT('%dest = %cast(clamp(%a,0.0,1.0));\n', 0, true, true, false, null, null, null, null, null, null), //sat           //22
 		new OpLUT('%dest = %cast(dot(vec3(%a),vec3(%b)));\n', null, true, true, true, 3, 3, true, null, null, null), //m33          //23
 		// has mat44 lib
-		new OpLUT('%dest = %cast(mul_mat44(%ib,vec4(%a)));\n', null, true, true, true, 4, 4, true, null, null, null), //m44          //24
+		new OpLUT('%dest = %cast(mul_mat44(%ib,vec4(%a),%mc[%ib],%mc[%ib+1],%mc[%ib+2],%mc[%ib+3]));\n', null, true, true, true, 4, 4, true, null, null, null), //m44          //24
 		new OpLUT('%dest = %cast(dot(vec4(%a),vec4(%b)));\n', null, true, true, true, 4, 3, true, null, null, null), //m43          //25
 		//s:string, flags:number, dest:boolean, a:boolean, b:boolean, matrixwidth:number, matrixheight:number, ndwm:boolean, scaler:boolean, dm:boolean, lod:boolean
 		new OpLUT('%dest = %cast(dFdx(%a));\n', 0, true, true, false, null, null, null, null, null, null), //dFdx                   //26
