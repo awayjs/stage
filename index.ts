@@ -1,4 +1,4 @@
-console.debug('AwayJS - Stage - 0.11.179');
+console.debug('AwayJS - Stage - 0.11.180');
 
 export { AGALMiniAssembler } from './lib/aglsl/assembler/AGALMiniAssembler';
 export { Flags } from './lib/aglsl/assembler/Flags';
