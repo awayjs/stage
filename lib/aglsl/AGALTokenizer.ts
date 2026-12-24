@@ -130,6 +130,8 @@ export class AGALTokenizer {
 		}
 		if (s.indirectflag) {
 			desc.hasindirect = true;
+			// index register is also read
+			desc.regread[s.indexregtype][s.regnum] = 0xf;
 		}
 		if (!s.indirectflag && mh) {
 			//TODO wrong, should be |=
