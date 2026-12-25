@@ -123,6 +123,12 @@ export class AGLSLParser {
 				let destcaststring = 'float';
 				let destmaskstring = '';
 
+				// m33/m43 return vec3, so the w component is never written
+				const dropW = hasLib && (token.opcode == 0x17 || token.opcode == 0x19);
+				if (dropW && token.dest && (token.dest.mask & 0x7) == 0) {
+					continue;
+				}
+
 				if (token.dest) {
 					if (lutentry.matrixheight && !hasLib) {
 						if (((token.dest.mask >> sl) & 1) != 1) {
@@ -149,22 +155,23 @@ export class AGLSLParser {
 							es300
 						);
 
-						if (token.dest.mask != 0xf) {
+						const destMask = dropW ? (token.dest.mask & 0x7) : token.dest.mask;
+						if (destMask != 0xf) {
 							let ndest: number = 0;
 							destmaskstring = '';
-							if (token.dest.mask & 1) {
+							if (destMask & 1) {
 								ndest++;
 								destmaskstring += 'x';
 							}
-							if (token.dest.mask & 2) {
+							if (destMask & 2) {
 								ndest++;
 								destmaskstring += 'y';
 							}
-							if (token.dest.mask & 4) {
+							if (destMask & 4) {
 								ndest++;
 								destmaskstring += 'z';
 							}
-							if (token.dest.mask & 8) {
+							if (destMask & 8) {
 								ndest++;
 								destmaskstring += 'w';
 							}
@@ -221,10 +228,19 @@ export class AGLSLParser {
 				}
 
 				if (token.b) {
-					line = line.replace(
-						'%b',
-						this.sourcetostring(token.b, sl, dwm, lutentry.scalar, desc, tag, es300)
-					);
+					if (hasLib && lutentry.matrixheight) {
+						for (let row = 0; row < lutentry.matrixheight; row++) {
+							line = line.replace(
+								'%b' + row,
+								this.sourcetostring(token.b, row, dwm, lutentry.scalar, desc, tag, es300)
+							);
+						}
+					} else {
+						line = line.replace(
+							'%b',
+							this.sourcetostring(token.b, sl, dwm, lutentry.scalar, desc, tag, es300)
+						);
+					}
 					line = line.split('%ib').join('' + token.b.regnum);
 					line = line.split('%mc').join(desc.header.type[0] + 'c');
 
