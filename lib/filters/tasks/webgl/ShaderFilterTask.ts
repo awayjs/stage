@@ -74,6 +74,7 @@ export class ShaderFilterTask extends TaskBaseWebGL {
 			this._program3DInvalid = false;
 			this._isValid = true;
 		} catch (e) {
+			this._program3D.dispose();
 			this._program3D = null;
 			this._program3DInvalid = false;
 			this._isValid = false;
@@ -136,7 +137,8 @@ export class ShaderFilterTask extends TaskBaseWebGL {
 		p.uploadUniform('uTexMatrix', this._vertexConstantData);
 
 		p.uploadUniform('uTex0', 0);
-		p.uploadUniform('uTexRect0', [input.x, input.y, input.width, input.height]);
+		// Input 0 lives in the padded cache; shift its rect by the same origin offset.
+		p.uploadUniform('uTexRect0', [input.x - this.offsetX, input.y - this.offsetY, input.width, input.height]);
 		p.uploadUniform('uTexInvSize0', [1 / source.width, 1 / source.height]);
 
 		p.uploadUniform('uCoordOffset', [this.offsetX - dest.x, this.offsetY - dest.y]);

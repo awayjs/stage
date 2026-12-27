@@ -49,8 +49,9 @@ export class ShaderFilter extends FilterBase implements IBitmapFilter<'shader', 
 		this._bottomExt = Math.max(0, props.bottomExt || 0);
 		this.imageScale = props.imageScale || 1;
 		this._task.imageScale = this.imageScale;
-		this._task.offsetX = props.offsetX || 0;
-		this._task.offsetY = props.offsetY || 0;
+		const s = this.imageScale || 1;
+		this._task.offsetX = (props.offsetX !== undefined ? props.offsetX : -this._leftExt) * s;
+		this._task.offsetY = (props.offsetY !== undefined ? props.offsetY : -this._topExt) * s;
 		this._task.fragmentGLSL = props.fragmentGLSL || '';
 		this._task.uniforms = props.uniforms || [];
 		this._task.extraTextures = props.extraTextures || [];
