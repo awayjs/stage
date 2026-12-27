@@ -17,6 +17,7 @@ import {
 	ColorMatrixFilter,
 	FilterBase,
 	DropShadowFilter,
+	ShaderFilter,
 	IBitmapFilter,
 	IBitmapFilterProps
 } from '../filters';
@@ -66,6 +67,7 @@ export class FilterManager {
 		[DropShadowFilter.filterName]: DropShadowFilter,
 		// Glow has same implementation, but not has offsets. Drop shadow and glow - same filters
 		[DropShadowFilter.filterNameAlt /*glow */] : DropShadowFilter,
+		[ShaderFilter.filterName]: ShaderFilter,
 	}
 
 	public get stage() {

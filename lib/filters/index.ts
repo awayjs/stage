@@ -13,3 +13,4 @@ export * from './ColorMatrixFilter';
 export * from './ThresholdFilter';
 export * from './DisplacementFilter';
 export * from './DropShadowFilter';
+export * from './ShaderFilter';

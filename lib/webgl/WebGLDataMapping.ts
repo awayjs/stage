@@ -39,6 +39,18 @@ export const WEBGL_METHOD_MAP: Record<number, {size: number, method: string}> = 
 	0x8B52 : {
 		size: 4, method: 'uniform4fv'
 	},
+	0x8B53 : {
+		size: 2, method: 'uniform2iv'
+	},
+	0x8B54 : {
+		size: 3, method: 'uniform3iv'
+	},
+	0x8B55 : {
+		size: 4, method: 'uniform4iv'
+	},
+	0x1404 : {
+		size: 1, method: 'uniform1i'
+	},
 
 	0x8B5A : {
 		size: 4, method: 'uniformMatrix2fv'
