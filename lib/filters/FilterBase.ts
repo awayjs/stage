@@ -15,6 +15,13 @@ export class FilterBase {
 	protected _temp: Image2D[] = [];
 	protected _activeTaskIndex: number = -1;
 
+	// Compile programs early so a failed compile is seen by isValid.
+	public prepare(stage: Stage): void {
+		for (const t of this._tasks) {
+			t.getProgram(stage);
+		}
+	}
+
 	public get isValid() {
 		for (const t of this._tasks) {
 			if (!t.isValid) {

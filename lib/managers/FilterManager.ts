@@ -5,6 +5,7 @@ import { ContextGLVertexBufferFormat } from '../base/ContextGLVertexBufferFormat
 import { Image2D, ImageSampler, _Stage_ImageBase } from '../image/';
 import { Stage } from '../Stage';
 import { ContextWebGL } from '../webgl/ContextWebGL';
+import { ProgramWebGL } from '../webgl/ProgramWebGL';
 import { TextureBaseWebGL } from '../webgl/TextureBaseWebGL';
 import { VertexBufferWebGL } from '../webgl/VertexBufferWebGL';
 import { IVao } from '../base/IVao';
@@ -17,6 +18,7 @@ import {
 	ColorMatrixFilter,
 	FilterBase,
 	DropShadowFilter,
+	ShaderFilter,
 	IBitmapFilter,
 	IBitmapFilterProps
 } from '../filters';
@@ -66,6 +68,7 @@ export class FilterManager {
 		[DropShadowFilter.filterName]: DropShadowFilter,
 		// Glow has same implementation, but not has offsets. Drop shadow and glow - same filters
 		[DropShadowFilter.filterNameAlt /*glow */] : DropShadowFilter,
+		[ShaderFilter.filterName]: ShaderFilter,
 	}
 
 	public get stage() {
@@ -198,6 +201,10 @@ export class FilterManager {
 		const name = options.filterName;
 		const filter = this.getFilter(name, options);
 
+		if (filter) {
+			(<FilterBase> <any> filter).prepare(this._stage);
+		}
+
 		if (!filter || !filter.isValid) {
 			return false;
 		}
@@ -256,6 +263,10 @@ export class FilterManager {
 		if (opts.length === 1) {
 			const filter = <FilterBase> this.getFilter(opts[0].filterName, opts[0]);
 
+			if (filter) {
+				filter.prepare(this._stage);
+			}
+
 			if (!filter.isValid) {
 				return false;
 			}
@@ -277,6 +288,10 @@ export class FilterManager {
 
 		for (let i = 0; i < opts.length; i++) {
 			const filter = <FilterBase> this.getFilter(opts[i].filterName, opts[i]);
+
+			if (filter) {
+				filter.prepare(this._stage);
+			}
 
 			if (!filter.isValid) {
 				return false;
@@ -307,7 +322,14 @@ export class FilterManager {
 		const stage = this._stage;
 		const context = this.context;
 
-		context.setProgram(task.getProgram(stage));
+		const program = <ProgramWebGL> <any> task.getProgram(stage);
+
+		// A failed compile leaves no program; skip like an invalid filter.
+		if (!program) {
+			return;
+		}
+
+		context.setProgram(program);
 		context.setDepthTest(false, ContextGLCompareMode.LESS_EQUAL);
 
 		// bind filter elements for first pass after set program

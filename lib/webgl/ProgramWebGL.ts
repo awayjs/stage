@@ -109,21 +109,30 @@ export class ProgramWebGL implements IProgram {
 		this._gl.shaderSource(vertexShader, vertexGLSL);
 		this._gl.compileShader(vertexShader);
 
-		if (!this._gl.getShaderParameter(vertexShader, this._gl.COMPILE_STATUS))
-			throw new Error(this._gl.getShaderInfoLog(vertexShader));
+		if (!this._gl.getShaderParameter(vertexShader, this._gl.COMPILE_STATUS)) {
+			const log = this._gl.getShaderInfoLog(vertexShader);
+			this._deleteRaw(vertexShader, fragmentShader, program);
+			throw new Error(log);
+		}
 
 		this._gl.shaderSource(fragmentShader, fragmentGLSL);
 		this._gl.compileShader(fragmentShader);
 
-		if (!this._gl.getShaderParameter(fragmentShader, this._gl.COMPILE_STATUS))
-			throw new Error(this._gl.getShaderInfoLog(fragmentShader));
+		if (!this._gl.getShaderParameter(fragmentShader, this._gl.COMPILE_STATUS)) {
+			const log = this._gl.getShaderInfoLog(fragmentShader);
+			this._deleteRaw(vertexShader, fragmentShader, program);
+			throw new Error(log);
+		}
 
 		this._gl.attachShader(program, vertexShader);
 		this._gl.attachShader(program, fragmentShader);
 		this._gl.linkProgram(program);
 
-		if (!this._gl.getProgramParameter(program, this._gl.LINK_STATUS))
-			throw new Error(this._gl.getProgramInfoLog(program));
+		if (!this._gl.getProgramParameter(program, this._gl.LINK_STATUS)) {
+			const log = this._gl.getProgramInfoLog(program);
+			this._deleteRaw(vertexShader, fragmentShader, program);
+			throw new Error(log);
+		}
 
 		// they will alive while any linked programs alive
 		this._gl.deleteShader(vertexShader);
@@ -140,6 +149,12 @@ export class ProgramWebGL implements IProgram {
 
 		this.reset();
 		this.grabLocationData(vertexGLSL, fragmentGLSL);
+	}
+
+	private _deleteRaw(vertexShader: WebGLShader, fragmentShader: WebGLShader, program: WebGLProgram): void {
+		this._gl.deleteShader(vertexShader);
+		this._gl.deleteShader(fragmentShader);
+		this._gl.deleteProgram(program);
 	}
 
 	private grabLocationData(vert: string, frag: string) {
