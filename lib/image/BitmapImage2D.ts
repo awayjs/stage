@@ -982,7 +982,7 @@ export class BitmapImage2D extends Image2D {
 				rgba = fastARGB_to_ABGR(color & 0xffffff, false);
 			}
 
-			const complete = x == 0 && y == 0 && width == this._rect.width && height == this._rect.height;
+			const complete = rect.equals(this._rect);
 
 			//fast path for complete fill
 			if (complete) {
