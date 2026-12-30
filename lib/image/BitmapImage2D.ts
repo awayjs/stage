@@ -208,6 +208,9 @@ export class BitmapImage2D extends Image2D {
 	public wasUpload: boolean = false;
 
 	public invalidateGPU() {
+		// CPU pixels changed, so the image is no longer a flat fill
+		this._lastUsedFill = null;
+
 		if (this.needUpload)
 			return;
 
@@ -979,8 +982,10 @@ export class BitmapImage2D extends Image2D {
 				rgba = fastARGB_to_ABGR(color & 0xffffff, false);
 			}
 
+			const complete = rect.equals(this._rect);
+
 			//fast path for complete fill
-			if (x == 0 && y == 0 && width == this._rect.width && height == this._rect.height) {
+			if (complete) {
 				data.fill(rgba);
 			} else {
 				let j: number;
@@ -994,6 +999,10 @@ export class BitmapImage2D extends Image2D {
 			}
 
 			this.invalidateGPU();
+
+			// keep the flat fill colour after a complete fill
+			if (complete)
+				this._lastUsedFill = color;
 		} else {
 			const argb = ColorUtils.float32ColorToARGB(color);
 			const alpha = this._transparent ? argb[0] / 255 : 1;
